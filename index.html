@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI English Tutor - Unit 1: Food & Desserts</title>
+
+    <style>
+        :root {
+            --primary-color: #ff7675; /* 更換為符合美食主題的暖色調 */
+            --bg-color: #fff5f5;
+            --card-front: #ffffff;
+            --card-back: #fff9f9;
+            --font-stack: "Segoe UI", "Roboto", "Helvetica Neue", sans-serif;
+        }
+
+        body, html {
+            margin: 0; padding: 0; height: 100%;
+            font-family: var(--font-stack);
+            background-color: var(--bg-color);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .header-title {
+            position: absolute; top: 15px; right: 20px;
+            font-size: 14px; color: var(--primary-color); font-weight: bold;
+        }
+
+        #game-screen {
+            height: 100%; display: flex; flex-direction: column;
+            align-items: center; justify-content: space-around;
+            padding: 20px 0; box-sizing: border-box;
+        }
+
+        .progress {
+            font-size: 18px; color: var(--primary-color); font-weight: bold;
+            background: #fff; padding: 8px 25px; border-radius: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        .card-container {
+            width: 320px; height: 460px; perspective: 1000px; cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative; width: 100%; height: 100%;
+            transition: transform 0.6s; transform-style: preserve-3d;
+            text-align: center;
+        }
+
+        .card-inner.is-flipped { transform: rotateY(180deg); }
+
+        .card-face {
+            position: absolute; width: 100%; height: 100%;
+            backface-visibility: hidden; display: flex;
+            flex-direction: column; align-items: center; justify-content: center;
+            border-radius: 40px; border: 12px solid white;
+            box-shadow: 0 15px 40px rgba(255, 118, 117, 0.15);
+            padding: 25px; box-sizing: border-box;
+        }
+
+        .card-front { background: var(--card-front); }
+        .card-back { background: var(--card-back); transform: rotateY(180deg); }
+
+        .type-tag {
+            font-size: 12px; padding: 4px 12px; border-radius: 10px;
+            margin-bottom: 20px; font-weight: bold; text-transform: uppercase;
+        }
+        .tag-dessert { background: #fdcb6e; color: #d63031; } /* 甜點標籤顏色 */
+        .tag-savory { background: #fab1a0; color: #e17055; }  /* 鹹食標籤顏色 */
+
+        .word-en { font-size: 28px; font-weight: 800; margin-bottom: 10px; color: #2d3436; line-height: 1.2; }
+        .word-zh { font-size: 26px; font-weight: bold; color: var(--primary-color); margin-bottom: 15px; }
+
+        .example-box {
+            background: white; padding: 18px; border-radius: 20px;
+            border: 2px dashed #ffb8b8; width: 90%; box-sizing: border-box;
+        }
+        #display-example { font-size: 16px; line-height: 1.4; color: #636e72; text-align: left; }
+
+        .btn-speak {
+            margin-top: 15px; background: #ff7675; border: none;
+            padding: 10px 20px; border-radius: 15px; color: white;
+            font-weight: bold; cursor: pointer; width: 100%;
+        }
+
+        .controls { display: flex; gap: 10px; width: 95%; max-width: 450px; }
+        .btn-nav {
+            flex: 1; padding: 15px 5px; font-size: 15px; border-radius: 30px;
+            background: var(--primary-color); border: none; color: white;
+            font-weight: bold; cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="header-title">Unit 1: Food & Desserts</div>
+
+<div id="game-screen">
+    <div class="progress" id="progress-text">Word 1 / 17</div>
+
+    <div class="card-container" onclick="flipCard()">
+        <div class="card-inner" id="main-card">
+            <div class="card-face card-front">
+                <div id="display-tag-front" class="type-tag"></div>
+                <div class="word-en" id="display-word-en"></div>
+                <div style="color:#ff7675; font-size: 14px; margin-top: 20px;">Tap to Flip 👆</div>
+            </div>
+            <div class="card-face card-back">
+                <div class="word-zh" id="display-word-zh"></div>
+                <div class="example-box" onclick="preventFlip(event)">
+                    <div id="display-example"></div>
+                    <button class="btn-speak" onclick="speak(event,'sentence')">🎧 Listen to Example</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn-nav" onclick="prevCard(event)">⬅️ Prev</button>
+        <button class="btn-nav" onclick="speak(event,'word')">🔊 Pronounce</button>
+        <button class="btn-nav" onclick="nextCard(event)">Next ➡️</button>
+    </div>
+</div>
+
+<script>
+const wordData = [
+    { word: "cheesecake", zh: "芝士蛋糕", type: "Dessert", example: "I love eating strawberry cheesecake after dinner." },
+    { word: "a chicken and mushroom pie", zh: "雞肉蘑菇派", type: "Savory", example: "The chicken and mushroom pie is hot and delicious." },
+    { word: "chicken nuggets", zh: "雞塊", type: "Savory", example: "He ordered chicken nuggets and french fries at the restaurant." },
+    { word: "fish balls", zh: "魚丸", type: "Savory", example: "Curry fish balls are a very popular street food in Hong Kong." },
+    { word: "a ham and pineapple pizza", zh: "火腿菠蘿披薩", type: "Savory", example: "Let's share a large ham and pineapple pizza tonight." },
+    { word: "a hamburger", zh: "漢堡包", type: "Savory", example: "She wants a beef hamburger with extra cheese." },
+    { word: "mango pudding", zh: "芒果布丁", type: "Dessert", example: "This sweet mango pudding is perfect for a hot summer day." },
+    { word: "onion rings", zh: "洋蔥圈", type: "Savory", example: "These crispy onion rings taste great with tomato sauce." },
+    { word: "a pork chop", zh: "豬排", type: "Savory", example: "My mother fried a juicy pork chop for my lunch." },
+    { word: "prawn salad", zh: "大蝦沙拉", type: "Savory", example: "The prawn salad is very fresh and healthy." },
+    { word: "spaghetti with tomato sauce", zh: "番茄醬汁意麵", type: "Savory", example: "He spilled some spaghetti with tomato sauce on his white shirt." },
+    { word: "a tuna sandwich", zh: "金槍魚三明治", type: "Savory", example: "I made a tuna sandwich to eat at school." },
+    { word: "chicken satay skewers", zh: "雞肉沙爹串", type: "Savory", example: "The chicken satay skewers smell so good on the grill." },
+    { word: "a chocolate tart", zh: "巧克力撻", type: "Dessert", example: "The bakery down the street sells the best chocolate tart." },
+    { word: "fish fingers", zh: "魚條", type: "Savory", example: "Kids love eating fish fingers because they are crunchy." },
+    { word: "sausage rolls", zh: "香腸卷", type: "Savory", example: "We bought some warm sausage rolls from the bakery for breakfast." },
+    { word: "spring rolls", zh: "春卷", type: "Savory", example: "We always order deep-fried spring rolls at the dim sum restaurant." }
+];
+
+let currentIndex = 0;
+const synth = window.speechSynthesis;
+
+// 封裝標準的語音調用，確保相容所有手機瀏覽器
+function triggerSpeech(text) {
+    if (!synth) return;
+    synth.cancel(); // 停止之前正在播放的語音
+    
+    // iOS Safari 必須確保此物件是在 click 事情的回呼函式內同步建立
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    u.rate = 0.85; // 適合學生的微慢語速
+    synth.speak(u);
+}
+
+function speak(e, type) {
+    if (e) {
+        e.stopPropagation();
+        e.preventDefault();
+    }
+    const text = type === "word" 
+        ? wordData[currentIndex].word 
+        : wordData[currentIndex].example;
+    
+    triggerSpeech(text);
+}
+
+function preventFlip(e) {
+    // 阻止點擊例句框或按鈕時導致字卡翻轉
+    if (e) e.stopPropagation();
+}
+
+function updateCard() {
+    const item = wordData[currentIndex];
+    const card = document.getElementById("main-card");
+    const tagFront = document.getElementById("display-tag-front");
+    
+    card.classList.remove("is-flipped");
+    
+    // 更新標籤類別及樣式
+    tagFront.innerText = item.type;
+    tagFront.className = "type-tag " + (item.type === "Dessert" ? "tag-dessert" : "tag-savory");
+    
+    document.getElementById("display-word-en").innerText = item.word;
+    document.getElementById("display-word-zh").innerText = item.zh;
+    document.getElementById("display-example").innerText = item.example;
+    document.getElementById("progress-text").innerText = 
+        `Word ${currentIndex + 1} / ${wordData.length}`;
+}
+
+function flipCard() {
+    const card = document.getElementById("main-card");
+    if (!card.classList.contains("is-flipped")) {
+        card.classList.add("is-flipped");
+        // 通過用戶主動點擊翻卡觸發單字發音，符合 iOS 的 User Activation 規範
+        speak(null, "word");
+    } else {
+        card.classList.remove("is-flipped");
+    }
+}
+
+function nextCard(e) {
+    if (e) {
+        e.stopPropagation();
+        e.preventDefault();
+    }
+    if (currentIndex < wordData.length - 1) {
+        currentIndex++;
+        updateCard();
+    }
+}
+
+function prevCard(e) {
+    if (e) {
+        e.stopPropagation();
+        e.preventDefault();
+    }
+    if (currentIndex > 0) {
+        currentIndex--;
+        updateCard();
+    }
+}
+
+// 初始化頁面
+updateCard();
+</script>
+
+</body>
+</html>
